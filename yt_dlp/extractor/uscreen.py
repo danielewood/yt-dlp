@@ -26,6 +26,11 @@ class UscreenIE(InfoExtractor):
         """Extract metadata from program pages."""
         metadata = {}
 
+        # Release date - try uploadDate from JSON-LD first (most accurate)
+        upload_date_match = re.search(r'uploadDate["\']?\s*:\s*["\'](\d{4}-\d{2}-\d{2})', main_page)
+        if upload_date_match:
+            metadata['release_date'] = upload_date_match.group(1).replace('-', '')
+
         # Title
         title = self._html_search_meta(
             ['og:title', 'twitter:title'], main_page, default=None)
@@ -78,15 +83,17 @@ class UscreenIE(InfoExtractor):
             except (json.JSONDecodeError, KeyError):
                 pass
 
-        # Release date from calendar data (startDate in JSON, may be HTML-encoded)
-        date_match = re.search(r'startDate(?:&quot;|"):(?:&quot;|")(\d{4}-\d{2}-\d{2})(?:&quot;|")', program_html)
-        if date_match:
-            metadata['release_date'] = date_match.group(1).replace('-', '')
-        else:
-            # Fallback: try "Released" text
-            release_match = re.search(r'>Released</div>.*?>([^<]+)<', program_html, re.DOTALL)
-            if release_match:
-                metadata['release_date'] = unified_strdate(release_match.group(1).strip())
+        # Release date fallbacks (only if not already found from uploadDate)
+        if 'release_date' not in metadata:
+            # Try startDate from calendar data (less reliable - may be scheduled date)
+            date_match = re.search(r'startDate(?:&quot;|"):(?:&quot;|")(\d{4}-\d{2}-\d{2})(?:&quot;|")', program_html)
+            if date_match:
+                metadata['release_date'] = date_match.group(1).replace('-', '')
+            else:
+                # Fallback: try "Released" text
+                release_match = re.search(r'>Released</div>.*?>([^<]+)<', program_html, re.DOTALL)
+                if release_match:
+                    metadata['release_date'] = unified_strdate(release_match.group(1).strip())
 
         # Categories
         categories = re.findall(
