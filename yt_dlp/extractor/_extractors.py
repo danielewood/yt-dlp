@@ -2256,6 +2256,10 @@ from .uplynk import (
 )
 from .urort import UrortIE
 from .urplay import URPlayIE
+from .uscreen import (
+    UscreenCategoryIE,
+    UscreenIE,
+)
 from .usanetwork import USANetworkIE
 from .usatoday import USATodayIE
 from .ustream import (
